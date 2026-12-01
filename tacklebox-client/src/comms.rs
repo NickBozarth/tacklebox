@@ -1,11 +1,9 @@
 use std::time::Duration;
 
-use tacklebox_core::comms::{consts::{BASE_NONCE_LEN, BLOCK_SIZE, MAX_PACKET_SIZE}, errors::{MessageReaderError, MessageReaderResult, MessageWriterError, MessageWriterResult}, messages::{Command, Response}, reader::{FrameReader, MessageReader}, writer::MessageWriter};
+use tacklebox_core::comms::{consts::{MAX_PACKET_SIZE}, errors::{MessageReaderError, MessageReaderResult, MessageWriterError, MessageWriterResult}, messages::{Command, Response}, reader::{FrameReader, MessageReader}, writer::MessageWriter};
 use thiserror::Error;
-use tokio::{io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt}, stream};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_serial::SerialStream;
-use tokio_stream::StreamExt;
-use tokio_util::{bytes::Buf, io::ReaderStream};
 
 
 pub type CommunicationResult<T> = Result<T, CommunicationError>;
@@ -33,21 +31,6 @@ impl From<MessageReaderError> for CommunicationError {
 
 impl From<tokio::io::Error> for CommunicationError {
     fn from(e: tokio::io::Error) -> Self { Self::Io(e) }
-}
-
-
-async fn read_block(
-    input: &mut (dyn AsyncRead + Unpin),
-    buf: &mut [u8; BLOCK_SIZE]
-) -> CommunicationResult<usize> {
-    let mut filled = 0;
-    while filled < BLOCK_SIZE {
-        match input.read(&mut buf[filled..]).await? {
-            0 => break,
-            n => filled += n,
-        }
-    }
-    Ok(filled)
 }
 
 

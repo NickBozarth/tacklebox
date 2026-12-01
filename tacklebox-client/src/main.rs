@@ -1,9 +1,6 @@
 use std::{ffi::OsString, os::unix::ffi::{OsStrExt, OsStringExt}};
 
 use clap::Parser;
-use tacklebox_core::comms::{consts::BLOCK_SIZE, messages::Command, writer::MessageWriter};
-use tokio::{fs::File, io::{self, AsyncReadExt, AsyncWriteExt}};
-use tokio_util::io::ReaderStream;
 
 use crate::{args::{Args, CryptoDireciton, ParsedArgs, ParsedArgsType}, comms::TokioSerialConnecion, crypto::CryptoObject};
 

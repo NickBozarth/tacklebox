@@ -3,7 +3,7 @@ use std::{ffi::OsString, os::unix::ffi::{OsStrExt, OsStringExt}, path::PathBuf, 
 use tacklebox_core::comms::consts::BASE_NONCE_LEN;
 use thiserror::Error;
 use clap::Parser;
-use tokio::{fs::File, io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt}, join, task::{block_in_place, spawn_blocking, yield_now}};
+use tokio::{fs::File, io::{AsyncRead, AsyncWrite}};
 
 #[derive(Debug, Error)]
 pub enum ArgParseError {
@@ -17,8 +17,6 @@ pub enum ArgParseError {
     NoOptionsSelected,
     #[error("Provided nonce len mismatch: got ({0}), expected {1}")]
     NonceLenMismatch(usize, usize),
-    #[error("Selected option expected a nonce and none was provided")]
-    NonceNotProvided,
     #[error("A nonce was provided when none was needed")]
     NonceNotNeeded,
     #[error("Error when parsing nonce: {0}")]
@@ -32,10 +30,6 @@ pub enum ArgParseError {
 pub struct EscapedOsString(OsString);
 
 impl EscapedOsString {
-    fn new(s: OsString) -> Self {
-        Self(s)
-    }
-
     fn try_as_bytes(&self) -> Result<Vec<u8>, ArgParseError> {
         smashquote::unescape_bytes(self.0.as_bytes())
             .map_err(ArgParseError::UnescapeError)

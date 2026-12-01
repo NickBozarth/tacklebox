@@ -7,20 +7,6 @@ use crate::comms::{CommunicationError, TokioSerialConnecion};
 pub trait CryptoObject<const BS: usize, const NL: usize> {
     type Error: From<tokio::io::Error>;
 
-    // async fn encrypt_block(
-    //     &mut self,
-    //     block: [u8; BS],
-    //     block_idx: u32
-    // ) -> Result<(Vec<u8>, [u8; NL]), Self::Error>;
-
-    // async fn decrypt_block(
-    //     &mut self,
-    //     block: [u8; BS],
-    //     nonce: [u8; NL],
-    //     block_idx: u32
-    // ) -> Result<(Vec<u8>, [u8; NL]), Self::Error>;
-
-
     async fn crypto_block(
         &mut self,
         block: [u8; BS],
