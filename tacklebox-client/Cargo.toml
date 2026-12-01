@@ -9,6 +9,9 @@ tokio-serial = "5.5.0"
 tacklebox-core = { path = "../tacklebox-core", features = ["client"] }
 clap = { version = "=4.6.8", features = ["derive"] }
 thiserror = "2.0.21"
+smashquote = "0.1.2"
+tokio-util = { version = "0.7.20", features = ["io"] }
+tokio-stream = "0.1.19"
 
 [dev-dependencies]
 serial_test = "4.0.1"
