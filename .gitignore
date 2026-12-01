@@ -1,1 +1,3 @@
 **/target
+./tacklebox-client/tests/test_files/*.enc
+./tacklebox-client/tests/test_files/*.dec
