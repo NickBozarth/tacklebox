@@ -5,10 +5,11 @@ use tacklebox_core::comms::{consts::BLOCK_SIZE, messages::Command, writer::Messa
 use tokio::{fs::File, io::{self, AsyncReadExt, AsyncWriteExt}};
 use tokio_util::io::ReaderStream;
 
-use crate::{args::{Args, CryptoDireciton, ParsedArgs, ParsedArgsType}, comms::TokioSerialConnecion};
+use crate::{args::{Args, CryptoDireciton, ParsedArgs, ParsedArgsType}, comms::TokioSerialConnecion, crypto::CryptoObject};
 
 mod comms;
 mod args;
+mod crypto;
 
 #[tokio::main]
 async fn main() {

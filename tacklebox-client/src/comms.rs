@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use tacklebox_core::comms::{consts::{BASE_NONCE_LEN, BLOCK_SIZE, MAX_PACKET_SIZE}, errors::{MessageReaderError, MessageReaderResult, MessageWriterError, MessageWriterResult}, messages::{Command, Response}, reader::{FrameReader, MessageReader}, writer::MessageWriter};
+use thiserror::Error;
 use tokio::{io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt}, stream};
 use tokio_serial::SerialStream;
 use tokio_stream::StreamExt;
@@ -8,12 +9,17 @@ use tokio_util::{bytes::Buf, io::ReaderStream};
 
 
 pub type CommunicationResult<T> = Result<T, CommunicationError>;
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum CommunicationError {
+    #[error("Write Error: {0:?}")]
     WriteError(MessageWriterError),
+    #[error("Read Error: {0:?}")]
     ReadError(MessageReaderError),
+    #[error("Error on crypto operation")]
     CryptoError,
-    IncorrectVariantReceived(Response),
+    #[error("Incorrect variant recieved: got ({0:?}) expected one of ({1:?})")]
+    IncorrectVariantReceived(Response, &'static [&'static str]),
+    #[error("Io Error: {0}")]
     Io(tokio::io::Error)
 }
 
@@ -65,123 +71,11 @@ impl TokioSerialConnecion {
         })
     }
 
-
-    pub async fn crypto_block(
-        &mut self,
-        block: [u8; BLOCK_SIZE],
-        nonce: Option<[u8; BASE_NONCE_LEN]>,
-        block_idx: u32
-    ) -> CommunicationResult<([u8; BLOCK_SIZE], [u8; BASE_NONCE_LEN])> {
-        let resp = self.read_write_mesage(
-            Command::AesEncrypt {
-                buf: block,
-                base_nonce: nonce,
-                block_idx
-            }
-        ).await?;
-
-        match resp {
-            Response::AesEncrypt(cipher, n) => Ok((cipher, nonce.unwrap_or(n))),
-            Response::CryptoError => Err(CommunicationError::CryptoError),
-            v => Err(CommunicationError::IncorrectVariantReceived(v))
-        }
-    }
-
-
-    async fn crypto_buffer(
-        &mut self,
-        buf: &[u8],
-        mut nonce: Option<[u8; BASE_NONCE_LEN]>
-    ) -> CommunicationResult<(Vec<u8>, [u8; BASE_NONCE_LEN])> {
-        let mut out = Vec::with_capacity(buf.len());
-        let mut block = [0u8; BLOCK_SIZE];
-
-        for (i, chunk) in buf.chunks(BLOCK_SIZE).enumerate() {
-            block[..chunk.len()].copy_from_slice(chunk);
-            block[chunk.len()..].fill(0);
-
-            let (cipher, n) = self.crypto_block(block, nonce, i as u32).await?;
-
-            nonce = Some(n);
-            out.extend_from_slice(&cipher[..chunk.len()]);
-        }
-
-        Ok((out, nonce.unwrap_or_default()))
-    }
-
-    pub async fn encrypt_buffer(
-        &mut self,
-        buf: &[u8]
-    ) -> CommunicationResult<(Vec<u8>, [u8; BASE_NONCE_LEN])> {
-        self.crypto_buffer(buf, None).await
-    }
-
-    pub async fn decrypt_buffer(
-        &mut self,
-        buf: &[u8],
-        nonce: [u8; BASE_NONCE_LEN]
-    ) -> CommunicationResult<Vec<u8>> {
-        self.crypto_buffer(buf, Some(nonce)).await.map(|(b, _)| b)
-    }
-
-
     pub async fn read_write_mesage(&mut self, command: Command) -> CommunicationResult<Response> {
         self.write_message(&command).await?;
         self.read_message()
             .await
             .map_err(CommunicationError::from)
-    }
-
-
-    async fn crypto_stream(
-        &mut self,
-        input: &mut (dyn AsyncRead + Unpin),
-        output: &mut (dyn AsyncWrite + Unpin),
-        mut nonce: Option<[u8; BASE_NONCE_LEN]>
-    ) -> CommunicationResult<()> {
-        let mut block = [0u8; BLOCK_SIZE];
-
-        for block_idx in 0u32.. {
-            let len = read_block(input, &mut block).await?;
-            if len == 0 {
-                break;
-            }
-            block[len..].fill(0);
-
-            let (cipher, block_nonce) = self.crypto_block(block, nonce, block_idx).await?;
-
-            if nonce.is_none() {
-                output.write_all(&block_nonce).await?;
-                nonce = Some(block_nonce);
-            }
-
-            output.write_all(&cipher[..len]).await?;
-
-            if len < BLOCK_SIZE {
-                break;
-            }
-        }
-
-        output.flush().await?;
-        Ok(())
-    }
-
-    pub async fn encrypt_file(
-        &mut self,
-        input: &mut (dyn AsyncRead + Unpin),
-        output: &mut (dyn AsyncWrite + Unpin)
-    ) -> CommunicationResult<()> {
-        self.crypto_stream(input, output, None).await
-    }
-
-    pub async fn decrypt_file(
-        &mut self,
-        input: &mut (dyn AsyncRead + Unpin),
-        output: &mut (dyn AsyncWrite + Unpin)
-    ) -> CommunicationResult<()> {
-        let mut nonce = [0u8; BASE_NONCE_LEN];
-        input.read_exact(&mut nonce).await?;
-        self.crypto_stream(input, output, Some(nonce)).await
     }
 }
 
