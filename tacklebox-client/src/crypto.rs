@@ -1,9 +1,11 @@
+use async_trait::async_trait;
 use tacklebox_core::comms::{consts::{BASE_NONCE_LEN, BLOCK_SIZE}, messages::{Command, Response}};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::comms::{CommunicationError, TokioSerialConnecion};
 
 
+#[async_trait(?Send)]
 pub trait CryptoObject<const BS: usize, const NL: usize> {
     type Error: From<tokio::io::Error>;
 
@@ -121,6 +123,7 @@ pub trait CryptoObject<const BS: usize, const NL: usize> {
 }
 
 
+#[async_trait(?Send)]
 impl CryptoObject<BLOCK_SIZE, BASE_NONCE_LEN> for TokioSerialConnecion {
     type Error = CommunicationError;
 

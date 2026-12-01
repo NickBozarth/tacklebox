@@ -12,6 +12,9 @@ thiserror = "2.0.21"
 smashquote = "0.1.2"
 tokio-util = { version = "0.7.20", features = ["io"] }
 tokio-stream = "0.1.19"
+async-trait = "0.1.92"
 
 [dev-dependencies]
 serial_test = "4.0.1"
+tempfile = "3.27.0"
+

@@ -1,5 +1,5 @@
 use serial_test::serial;
-use tacklebox_client::comms::{CommunicationError, TokioSerialConnecion};
+use tacklebox_client::{comms::{TokioSerialConnecion}, crypto::CryptoObject};
 use tacklebox_core::comms::consts::BASE_NONCE_LEN;
 
 
